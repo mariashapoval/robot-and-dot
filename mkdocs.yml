@@ -64,7 +64,7 @@ plugins:
   - mermaid2
 
 nav:
-  - Домашняя страница:
+  - Главная:
     - index.md
   - Документация:
     - info.md

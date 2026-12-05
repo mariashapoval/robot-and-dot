@@ -79,4 +79,3 @@
 
 - Электронная почта: maria.shapoval95@gmail.com
 - Телефон: +7 (931) 259-00-59
-- Веб-сайт: [robotandtochka.com](https://robotandtochka.com)
