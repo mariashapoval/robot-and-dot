@@ -1,8 +1,8 @@
 site_name: Проектирование информационной системы для сети роботизированных ресторанов "Робот и точка"
-site_url: https://mariashapoval.github.io/Portfolio/
+site_url: https://mariashapoval.github.io/robot-and-dot/
 
-repo_name: mariashapoval/Portfolio
-repo_url: https://github.com/mariashapoval/Portfolio
+repo_name: mariashapoval/robot-and-dot
+repo_url: https://github.com/mariashapoval/robot-and-dot
 
 theme:
   name: material
