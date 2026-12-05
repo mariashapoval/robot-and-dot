@@ -35,6 +35,9 @@ theme:
       primary: indigo
       accent: light blue
 
+extra:
+  generator: false
+
 extra_css:
   - stylesheets/extra.css  # Подключение дополнительного CSS-файла
 
