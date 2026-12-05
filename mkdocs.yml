@@ -26,16 +26,14 @@ theme:
       toggle:
         icon: material/toggle-switch-off-outline
         name: Переключиться на тёмную тему
-      primary: blue
-      accent: violet
-      background: white  # Белый фон для светлой темы
+      primary: indigo
+      accent: deep purple
     - scheme: slate
       toggle:
         icon: material/toggle-switch
         name: Переключиться на светлую тему
-      primary: violet
-      accent: darkgreen
-      background: darkgreen
+      primary: indigo
+      accent: light blue
 
 extra_css:
   - stylesheets/extra.css  # Подключение дополнительного CSS-файла
