@@ -1,680 +1,1702 @@
----
 {
-  "openapi" : "3.0.0",
-  "info" : {
-    "title" : "API системы управления заказами ресторана \"Робот и точка\"",
-    "version" : "07.06",
-    "description" : "Спецификация разработана в рамках курсового проекта по курсу \"Системный аналитик.Advanced\" в Otus. Данный пример предназначен для системы управления заказами в ресторане \"Робот и точка\".",
-    "contact" : {
-      "name" : "Maria Shapoval",
-      "email" : "maria.shapoval95@gmail.com"
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API ресторана «Робот и точка»",
+    "version": "1.0.0",
+    "description": "Проектный контракт MVP для терминалов сети «Робот и точка». Сценарии UC1–UC5. Денежные суммы передаются в копейках."
+  },
+  "servers": [
+    {
+      "url": "https://api.example.com/v1",
+      "description": "Пример адреса для проектного контракта"
+    }
+  ],
+  "security": [
+    {
+      "sessionBearer": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Терминал"
+    },
+    {
+      "name": "Пользователи"
+    },
+    {
+      "name": "Меню"
+    },
+    {
+      "name": "Заказы"
+    },
+    {
+      "name": "Оплата"
+    }
+  ],
+  "paths": {
+    "/terminal/sessions": {
+      "post": {
+        "tags": [
+          "Терминал"
+        ],
+        "operationId": "startTerminalSession",
+        "summary": "Начать гостевую сессию",
+        "description": "Авторизованный терминал открывает новую временную сессию. Ресторан берётся из настроек устройства. Предыдущая сессия устройства завершается.",
+        "security": [
+          {
+            "terminalDevice": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Гостевая сессия создана.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/terminal/sessions/current": {
+      "delete": {
+        "tags": [
+          "Терминал"
+        ],
+        "operationId": "endTerminalSession",
+        "summary": "Завершить текущую сессию",
+        "description": "Отзывает токен и очищает контекст посетителя. Фоновая обработка платежей продолжается.",
+        "responses": {
+          "204": {
+            "description": "Сессия завершена."
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/register": {
+      "post": {
+        "tags": [
+          "Пользователи"
+        ],
+        "operationId": "startRegistration",
+        "summary": "Запросить SMS для регистрации",
+        "description": "Сервис сохраняет имя в контексте проверки. Признак существующего профиля становится доступен только после подтверждения номера. Повторный запрос с той же целью доступен через 60 секунд и аннулирует прежний код.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Запрос SMS принят.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос содержит неверные или отсутствующие данные.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Повторить отправку можно позже.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Зависимый сервис временно недоступен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/login": {
+      "post": {
+        "tags": [
+          "Пользователи"
+        ],
+        "operationId": "startLogin",
+        "summary": "Запросить SMS для входа",
+        "description": "Ответ одинаков для нового и существующего номера. Повторный запрос с той же целью доступен через 60 секунд и аннулирует прежний код.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Запрос SMS принят.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpChallenge"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос содержит неверные или отсутствующие данные.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Повторить отправку можно позже.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Зависимый сервис временно недоступен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/otp/verify": {
+      "post": {
+        "tags": [
+          "Пользователи"
+        ],
+        "operationId": "verifyOtp",
+        "summary": "Подтвердить номер телефона",
+        "description": "Одноразовый код действителен пять минут, связан с номером, целью проверки и текущей сессией терминала. После пяти неверных вводов по номеру проверка блокируется на 30 минут. При успехе сессия получает новый токен, старый токен отзывается.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OtpVerifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Номер подтверждён, токен сессии обновлён.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос содержит неверные или отсутствующие данные.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Номер подтверждён, но требуется другой сценарий. Коды ошибки: ACCOUNT_EXISTS для регистрации, ACCOUNT_NOT_FOUND для входа.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Код неверный, просрочен или уже использован.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Проверка временно заблокирована.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}": {
+      "get": {
+        "tags": [
+          "Пользователи"
+        ],
+        "operationId": "getUser",
+        "summary": "Получить свой профиль",
+        "description": "Доступен подтверждённой сессии владельца профиля.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Профиль.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден или недоступен для текущей сессии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{userId}/loyalty": {
+      "get": {
+        "tags": [
+          "Пользователи"
+        ],
+        "operationId": "getLoyaltyBalance",
+        "summary": "Получить доступный баланс баллов",
+        "description": "Доступен подтверждённой сессии владельца профиля. Ранее зарезервированные баллы исключены из доступного баланса.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Баланс.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoyaltyBalance"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден или недоступен для текущей сессии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/menu": {
+      "get": {
+        "tags": [
+          "Меню"
+        ],
+        "operationId": "getMenu",
+        "summary": "Получить меню текущего ресторана",
+        "description": "Ресторан определяется токеном терминальной сессии. Версия меню меняется при изменении цен, доступности или модификаторов.",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ru",
+                "en"
+              ],
+              "default": "ru"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Категории и блюда ресторана.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Menu"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос содержит неверные или отсутствующие данные.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Зависимый сервис временно недоступен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dishes": {
+      "get": {
+        "tags": [
+          "Меню"
+        ],
+        "operationId": "listDishes",
+        "summary": "Получить список блюд",
+        "description": "Список для ресторана текущей сессии.",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ru",
+                "en"
+              ],
+              "default": "ru"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Список блюд.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Dish"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос содержит неверные или отсутствующие данные.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dishes/{id}": {
+      "get": {
+        "tags": [
+          "Меню"
+        ],
+        "operationId": "getDish",
+        "summary": "Получить карточку блюда",
+        "description": "Локализованная карточка блюда в текущем ресторане.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ru",
+                "en"
+              ],
+              "default": "ru"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Карточка блюда.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dish"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос содержит неверные или отсутствующие данные.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден или недоступен для текущей сессии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders": {
+      "post": {
+        "tags": [
+          "Заказы"
+        ],
+        "operationId": "createOrder",
+        "summary": "Создать заказ до оплаты",
+        "description": "Сервис сверяет версию меню, доступность и модификаторы, рассчитывает цену и сохраняет снимок заказа. Гостевой заказ принадлежит текущей сессии. Повтор с тем же ключом и тем же телом в текущей сессии возвращает ранее созданный заказ.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Возвращён ранее созданный заказ.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Заказ ожидает оплаты.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос содержит неверные или отсутствующие данные.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Меню изменилось, позиция недоступна или ключ уже использован для другого запроса.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderId}": {
+      "get": {
+        "tags": [
+          "Заказы"
+        ],
+        "operationId": "getOrder",
+        "summary": "Получить заказ и статус чека",
+        "description": "Заказ доступен только из сессии, в которой он оформлен. Статус чека обновляется независимо от подтверждённой оплаты.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Заказ, текущий статус и состояние чека.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Order"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден или недоступен для текущей сессии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderId}/payments": {
+      "post": {
+        "tags": [
+          "Оплата"
+        ],
+        "operationId": "startPayment",
+        "summary": "Начать или восстановить попытку оплаты",
+        "description": "Сервис резервирует баллы подтверждённого пользователя и рассчитывает доплату по зафиксированной цене. Повтор с тем же ключом и телом возвращает прежнюю попытку. После отказа новая попытка получает новый ключ. При неопределённом результате или после успешной оплаты новая попытка отклоняется. Резерв списывается при успехе и снимается при окончательном отказе.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPayment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Итог или существующая попытка.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Оплата обрабатывается.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Запрос содержит неверные или отсутствующие данные.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден или недоступен для текущей сессии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Уже есть активная или успешная попытка либо ключ занят другим запросом.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Недостаточно баллов, способ оплаты несовместим с суммой доплаты или баланс недоступен для гостя.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{orderId}/payments/{paymentId}": {
+      "get": {
+        "tags": [
+          "Оплата"
+        ],
+        "operationId": "getPayment",
+        "summary": "Получить статус попытки оплаты",
+        "description": "При статусе pending терминал продолжает проверять эту попытку. Статус failed означает подтверждённый отказ.",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "paymentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Попытка оплаты.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Payment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Токен отсутствует, истёк или больше не действителен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Токен не даёт доступ к указанным данным или операции.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Ресурс не найден или недоступен для текущей сессии.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
-  "servers" : [ {
-    "description" : "SwaggerHub API Auto Mocking",
-    "url" : "https://virtserver.swaggerhub.com/mariashapoval/course_project/07.06"
-  }, {
-    "url" : "https://api.robotdot.com/v1",
-    "description" : "prod"
-  }, {
-    "url" : "https://api-test.robotdot.com/v1",
-    "description" : "test"
-  } ],
-  "tags" : [ {
-    "name" : "Пользователи",
-    "description" : "Работа с пользователями"
-  }, {
-    "name" : "Меню",
-    "description" : "Операции, связанные с пунктами меню"
-  }, {
-    "name" : "Заказы",
-    "description" : "Операции, связанные с заказами клиентов"
-  }, {
-    "name" : "Блюда",
-    "description" : "Операции, связанные с блюдами"
-  }, {
-    "name" : "Отзывы",
-    "description" : "Операции, связанные с отзывами"
-  } ],
-  "paths" : {
-    "/users/register" : {
-      "post" : {
-        "tags" : [ "Пользователи" ],
-        "summary" : "Регистрация нового пользователя",
-        "description" : "Метод позволяет зарегистрировать нового пользователя в системе",
-        "requestBody" : {
-          "required" : true,
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/Register"
-              }
-            }
+  "components": {
+    "securitySchemes": {
+      "sessionBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Токен текущей гостевой или подтверждённой сессии. Завершается по выходу или после двух минут бездействия на экране."
+      },
+      "terminalDevice": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Учётные данные устройства, выданные при подключении терминала к ресторану."
+      }
+    },
+    "parameters": {
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": true,
+        "description": "Уникальный ключ запроса. Для повтора одной операции после потери ответа передаётся прежний ключ. Сервер хранит привязку ключа к запросу на протяжении обработки и не менее 24 часов после конечного результата.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "schemas": {
+      "Session": {
+        "type": "object",
+        "required": [
+          "sessionId",
+          "accessToken",
+          "restaurantId",
+          "customerId"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Токен текущей сессии."
+          },
+          "restaurantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        }
+      },
+      "RegisterRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "phone"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "example": "+79990000000",
+            "description": "Нормализованный номер в формате E.164."
           }
         },
-        "responses" : {
-          "201" : {
-            "description" : "Пользователь успешно зарегистрирован"
-          },
-          "400" : {
-            "description" : "Неверные данные"
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    },
-    "/users/login" : {
-      "post" : {
-        "tags" : [ "Пользователи" ],
-        "summary" : "Авторизация пользователя",
-        "description" : "Метод позволяет произвести авторизацию пользователя",
-        "requestBody" : {
-          "required" : true,
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/Login"
-              }
-            }
+        "additionalProperties": false
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "phone"
+        ],
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "example": "+79990000000",
+            "description": "Нормализованный номер в формате E.164."
           }
         },
-        "responses" : {
-          "200" : {
-            "description" : "Успешная авторизация",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/User"
-                }
-              }
-            }
+        "additionalProperties": false
+      },
+      "OtpChallenge": {
+        "type": "object",
+        "required": [
+          "challengeId",
+          "expiresInSeconds",
+          "retryAfterSeconds"
+        ],
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "401" : {
-            "description" : "Неверные учетные данные"
+          "expiresInSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 300
           },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    },
-    "/users/{userId}" : {
-      "get" : {
-        "tags" : [ "Пользователи" ],
-        "summary" : "Получение информации о профиле пользователя",
-        "parameters" : [ {
-          "name" : "userId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Данные профиля пользователя",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/User"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Пользователь не найден"
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
+          "retryAfterSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 60
           }
         }
       },
-      "put" : {
-        "tags" : [ "Пользователи" ],
-        "summary" : "Обновление информации профиля пользователя",
-        "parameters" : [ {
-          "name" : "userId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
-          }
-        } ],
-        "requestBody" : {
-          "required" : true,
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/User"
-              }
-            }
+      "OtpVerifyRequest": {
+        "type": "object",
+        "required": [
+          "challengeId",
+          "code"
+        ],
+        "properties": {
+          "challengeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^[0-9]{6}$",
+            "writeOnly": true
           }
         },
-        "responses" : {
-          "200" : {
-            "description" : "Профиль пользователя обновлен"
+        "additionalProperties": false
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "userId",
+          "name",
+          "phone"
+        ],
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "400" : {
-            "description" : "Неверный запрос, данные не прошли валидацию"
+          "name": {
+            "type": "string"
           },
-          "404" : {
-            "description" : "Пользователь не найден"
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9][0-9]{7,14}$",
+            "example": "+79990000000",
+            "description": "Нормализованный номер в формате E.164."
           }
         }
       },
-      "patch" : {
-        "tags" : [ "Пользователи" ],
-        "summary" : "Обновление данных профиля пользователя",
-        "description" : "Метод позволяет внести частичное обновление в данные пользователя",
-        "parameters" : [ {
-          "name" : "userId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
+      "LoyaltyBalance": {
+        "type": "object",
+        "required": [
+          "availablePoints"
+        ],
+        "properties": {
+          "availablePoints": {
+            "type": "integer",
+            "minimum": 0
           }
-        } ],
-        "requestBody" : {
-          "required" : true,
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/UserPatch"
-              }
+        }
+      },
+      "Menu": {
+        "type": "object",
+        "required": [
+          "version",
+          "language",
+          "categories"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ru",
+              "en"
+            ]
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Category"
             }
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "dishes"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "dishes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Dish"
+            }
+          }
+        }
+      },
+      "Dish": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "price",
+          "ingredients",
+          "caloriesKcal",
+          "available",
+          "modifiers"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Сумма в копейках."
+          },
+          "ingredients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "caloriesKcal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Modifier"
+            }
+          }
+        }
+      },
+      "Modifier": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "priceDelta",
+          "available"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "priceDelta": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Изменение цены в копейках."
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CreateOrder": {
+        "type": "object",
+        "required": [
+          "items",
+          "menuVersion",
+          "fulfillmentMode",
+          "peopleCount"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLineRequest"
+            },
+            "minItems": 1
+          },
+          "menuVersion": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fulfillmentMode": {
+            "type": "string",
+            "enum": [
+              "dine_in",
+              "takeaway"
+            ]
+          },
+          "peopleCount": {
+            "type": "integer",
+            "minimum": 1
           }
         },
-        "responses" : {
-          "200" : {
-            "description" : "Данные профиля пользователя обновлены"
-          }
-        }
+        "additionalProperties": false
       },
-      "delete" : {
-        "tags" : [ "Пользователи" ],
-        "summary" : "Удаление пользователя",
-        "parameters" : [ {
-          "name" : "userId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "Пользователь удален"
+      "OrderLineRequest": {
+        "type": "object",
+        "required": [
+          "itemId",
+          "quantity"
+        ],
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "minimum": 1
           },
-          "404" : {
-            "description" : "Пользователь не найден"
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
           },
-          "403" : {
-            "description" : "Отказ в доступе, недостаточно прав для выполнения операции"
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    },
-    "/menu" : {
-      "get" : {
-        "tags" : [ "Меню" ],
-        "summary" : "Получение текущего меню",
-        "responses" : {
-          "200" : {
-            "description" : "Список пунктов меню",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/MenuItem"
-                  }
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    },
-    "/dishes" : {
-      "get" : {
-        "tags" : [ "Блюда" ],
-        "summary" : "Получение списка блюд",
-        "responses" : {
-          "200" : {
-            "description" : "Список блюд",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/DishItem"
-                  }
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      },
-      "post" : {
-        "tags" : [ "Блюда" ],
-        "summary" : "Добавление нового блюда",
-        "requestBody" : {
-          "required" : true,
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/DishItem"
-              }
-            }
+          "modifierIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "uniqueItems": true,
+            "default": []
           }
         },
-        "responses" : {
-          "201" : {
-            "description" : "Блюдо добавлено"
+        "additionalProperties": false
+      },
+      "OrderLine": {
+        "type": "object",
+        "required": [
+          "itemId",
+          "name",
+          "quantity",
+          "unitPrice",
+          "modifiers",
+          "lineTotal"
+        ],
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "minimum": 1
           },
-          "400" : {
-            "description" : "Неверные данные блюда"
+          "name": {
+            "type": "string"
           },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    },
-    "/dishes/{id}" : {
-      "get" : {
-        "tags" : [ "Блюда" ],
-        "summary" : "Получение информации о блюде",
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Информация о блюде",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/DishItem"
-                }
-              }
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unitPrice": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Сумма в копейках."
+          },
+          "modifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AppliedModifier"
             }
           },
-          "404" : {
-            "description" : "Блюдо не найдено"
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    },
-    "/orders/{orderId}" : {
-      "get" : {
-        "tags" : [ "Заказы" ],
-        "summary" : "Получение информации о заказе",
-        "parameters" : [ {
-          "name" : "orderId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Информация о заказе",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Order"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Заказ не найден"
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
+          "lineTotal": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Сумма в копейках."
           }
         }
       },
-      "put" : {
-        "tags" : [ "Заказы" ],
-        "summary" : "Обновление информации о заказе",
-        "parameters" : [ {
-          "name" : "orderId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
+      "AppliedModifier": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "priceDelta"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "priceDelta": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Зафиксированное изменение цены в копейках."
           }
-        } ],
-        "requestBody" : {
-          "required" : true,
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/OrderRequest"
-              }
-            }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "orderNumber",
+          "restaurantId",
+          "customerId",
+          "items",
+          "total",
+          "status",
+          "fulfillmentMode",
+          "peopleCount",
+          "receiptStatus"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "restaurantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "customerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            },
+            "minItems": 1
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Сумма в копейках."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "awaiting_payment",
+              "paid",
+              "preparing",
+              "ready",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "fulfillmentMode": {
+            "type": "string",
+            "enum": [
+              "dine_in",
+              "takeaway"
+            ]
+          },
+          "peopleCount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "receiptStatus": {
+            "type": "string",
+            "enum": [
+              "not_applicable",
+              "pending",
+              "issued"
+            ]
+          },
+          "receipt": {
+            "$ref": "#/components/schemas/Receipt"
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "required": [
+          "number",
+          "issuedAt"
+        ],
+        "properties": {
+          "number": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Ссылка на электронный чек, если она выдана кассовым сервисом."
+          }
+        }
+      },
+      "StartPayment": {
+        "type": "object",
+        "required": [
+          "method"
+        ],
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "card",
+              "sbp",
+              "cash",
+              "points"
+            ]
+          },
+          "pointsToRedeem": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "description": "Один балл уменьшает оплату на 100 копеек. Для points число баллов обязательно и должно полностью покрывать сумму. Для остальных способов требуется положительный остаток."
           }
         },
-        "responses" : {
-          "200" : {
-            "description" : "Заказ обновлен"
+        "additionalProperties": false
+      },
+      "Payment": {
+        "type": "object",
+        "required": [
+          "paymentId",
+          "orderId",
+          "status",
+          "method",
+          "loyaltyPoints",
+          "amountDue"
+        ],
+        "properties": {
+          "paymentId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "400" : {
-            "description" : "Неверный запрос, данные заказа не корректны"
+          "orderId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "404" : {
-            "description" : "Заказ не найден"
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "failed"
+            ]
           },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
+          "method": {
+            "type": "string",
+            "enum": [
+              "card",
+              "sbp",
+              "cash",
+              "points"
+            ]
+          },
+          "loyaltyPoints": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "amountDue": {
+            "type": "integer",
+            "minimum": 0,
+            "format": "int64",
+            "description": "Сумма в копейках."
+          },
+          "terminalAction": {
+            "$ref": "#/components/schemas/TerminalPaymentAction"
           }
         }
       },
-      "delete" : {
-        "tags" : [ "Заказы" ],
-        "summary" : "Удаление заказа",
-        "parameters" : [ {
-          "name" : "orderId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "Заказ успешно удален"
+      "TerminalPaymentAction": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "present_card",
+              "show_sbp_qr",
+              "accept_cash"
+            ]
           },
-          "404" : {
-            "description" : "Заказ не найден"
-          },
-          "403" : {
-            "description" : "Отказ в доступе, недостаточно прав для выполнения операции"
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    },
-    "/reviews" : {
-      "get" : {
-        "tags" : [ "Отзывы" ],
-        "summary" : "Получить отзывы",
-        "description" : "Получить все отзывы",
-        "responses" : {
-          "200" : {
-            "description" : "Список отзывов",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/Review"
-                  }
-                }
-              }
-            }
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
+          "qrPayload": {
+            "type": "string",
+            "description": "Содержимое QR-кода для СБП."
           }
         }
       },
-      "post" : {
-        "tags" : [ "Отзывы" ],
-        "summary" : "Оставить отзыв",
-        "description" : "Оставить отзыв на блюдо",
-        "requestBody" : {
-          "required" : true,
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/Review"
-              }
-            }
-          }
-        },
-        "responses" : {
-          "201" : {
-            "description" : "Отзыв успешно оставлен"
+      "Error": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "MENU_CHANGED"
           },
-          "400" : {
-            "description" : "Неверные данные"
+          "message": {
+            "type": "string"
           },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    },
-    "/reviews/{id}" : {
-      "get" : {
-        "tags" : [ "Отзывы" ],
-        "summary" : "Получить отзыв",
-        "description" : "Получить отзыв по ID",
-        "parameters" : [ {
-          "name" : "id",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "Информация об отзыве",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/Review"
-                }
-              }
-            }
-          },
-          "404" : {
-            "description" : "Отзыв не найден"
-          },
-          "500" : {
-            "description" : "Внутренняя ошибка сервера"
-          }
-        }
-      }
-    }
-  },
-  "components" : {
-    "schemas" : {
-      "MenuItem" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "description" : {
-            "type" : "string"
-          },
-          "price" : {
-            "type" : "number",
-            "format" : "float"
-          }
-        }
-      },
-      "DishItem" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "description" : {
-            "type" : "string"
-          },
-          "price" : {
-            "type" : "number",
-            "format" : "float"
-          },
-          "category" : {
-            "type" : "string"
-          }
-        }
-      },
-      "OrderRequest" : {
-        "type" : "object",
-        "properties" : {
-          "items" : {
-            "type" : "array",
-            "items" : {
-              "type" : "object",
-              "properties" : {
-                "itemId" : {
-                  "type" : "integer"
-                },
-                "quantity" : {
-                  "type" : "integer"
-                }
-              }
-            }
-          },
-          "deliveryMode" : {
-            "type" : "string",
-            "enum" : [ "самовывоз", "на месте" ]
-          }
-        }
-      },
-      "Order" : {
-        "type" : "object",
-        "properties" : {
-          "orderId" : {
-            "type" : "integer"
-          },
-          "items" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/MenuItem"
-            }
-          },
-          "total" : {
-            "type" : "number",
-            "format" : "float"
-          },
-          "status" : {
-            "type" : "string",
-            "enum" : [ "получен", "готовится", "готов", "доставлен" ]
-          }
-        }
-      },
-      "User" : {
-        "type" : "object",
-        "properties" : {
-          "userId" : {
-            "type" : "integer"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          }
-        }
-      },
-      "Register" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          },
-          "email" : {
-            "type" : "string"
-          },
-          "password" : {
-            "type" : "string"
-          }
-        }
-      },
-      "Login" : {
-        "type" : "object",
-        "properties" : {
-          "email" : {
-            "type" : "string"
-          },
-          "password" : {
-            "type" : "string"
-          }
-        }
-      },
-      "UserPatch" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string",
-            "nullable" : true
-          },
-          "email" : {
-            "type" : "string",
-            "nullable" : true
-          },
-          "phone" : {
-            "type" : "string",
-            "nullable" : true
-          }
-        }
-      },
-      "Review" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "integer"
-          },
-          "id_пользователь" : {
-            "type" : "integer"
-          },
-          "id_блюдо" : {
-            "type" : "integer"
-          },
-          "рейтинг" : {
-            "type" : "integer"
-          },
-          "комментарий" : {
-            "type" : "string"
-          },
-          "дата" : {
-            "type" : "string",
-            "format" : "date-time"
+          "retryAfterSeconds": {
+            "type": "integer",
+            "minimum": 1
           }
         }
       }

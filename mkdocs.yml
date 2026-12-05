@@ -1,7 +1,8 @@
 site_name: Проектирование информационной системы для сети роботизированных ресторанов "Робот и точка"
+site_url: https://mariashapoval.github.io/Portfolio/
 
-repo_name: mariashapoval/Otus
-repo_url: https://github.com/mariashapoval/Otus
+repo_name: mariashapoval/Portfolio
+repo_url: https://github.com/mariashapoval/Portfolio
 
 theme:
   name: material
@@ -52,7 +53,6 @@ markdown_extensions:
       generic: true
   - footnotes
   - pymdownx.details
-  - pymdownx.superfences
   - pymdownx.mark
   - attr_list
   - pymdownx.superfences:
@@ -61,7 +61,8 @@ markdown_extensions:
 
 plugins:
   - search
-  - swagger-ui-tag
+  - swagger-ui-tag:
+      supportedSubmitMethods: []
   - mermaid2
 
 nav:

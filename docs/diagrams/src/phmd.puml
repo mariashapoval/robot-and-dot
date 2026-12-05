@@ -1,73 +1,162 @@
----
 @startuml
-
-package "Сервис пользователей" {
-  entity Пользователи {
-    * ИдентификаторПользователя : int
+skinparam defaultFontName Arial
+hide circle
+title Физическая модель · схемы сервисов MVP
+package "Пользователи" {
+  entity profiles {
+    * id : uuid PK
     --
-    Имя : string
-    ЭлектроннаяПочта : string
-    Телефон : string
+    * phone_digest : text UNIQUE
+    * phone_ciphertext : bytea
+    * name_ciphertext : bytea
   }
+  entity terminals {
+    * id : uuid PK
+    --
+    * restaurant_id : uuid
+  }
+  entity sessions {
+    * id : uuid PK
+    --
+    * terminal_id : uuid FK
+    customer_id : uuid FK
+    * token_digest : text UNIQUE
+    * expires_at : timestamptz
+  }
+  entity otp_challenges {
+    * id : uuid PK
+    --
+    * session_id : uuid FK
+    * phone_digest : text
+    * purpose : text
+    * code_digest : text
+    * expires_at : timestamptz
+    verified_at : timestamptz
+  }
+  profiles |o--o{ sessions
+  terminals ||--o{ sessions
+  sessions ||--o{ otp_challenges
 }
 
-package "Сервис заказов" {
-  entity Заказы {
-    * ИдентификаторЗаказа : int
+package "Меню" {
+  entity menus {
+    * id : uuid PK
     --
-    ИдентификаторПользователя : int
-    ДатаЗаказа : datetime
-    Статус : string
-    ОбщаяСумма : decimal
+    * restaurant_id : uuid
+    * version : text
   }
-
-  entity ПозицииЗаказа {
-    * ИдентификаторПозиции : int
+  entity categories {
+    * id : integer PK
     --
-    ИдентификаторЗаказа : int
-    ИдентификаторПродукта : int
-    Количество : int
-    Цена : decimal
+    * names : jsonb
   }
+  entity dishes {
+    * id : integer PK
+    --
+    * category_id : integer FK
+    * localized_content : jsonb
+    * calories_kcal : integer
+  }
+  entity menu_items {
+    * menu_id : uuid PK, FK
+    * dish_id : integer PK, FK
+    --
+    * price_minor : bigint
+    * available : boolean
+  }
+  entity modifiers {
+    * id : integer PK
+    --
+    * dish_id : integer FK
+    * names : jsonb
+    * price_delta_minor : bigint
+    * available : boolean
+  }
+  categories ||--o{ dishes
+  menus ||--o{ menu_items
+  dishes ||--o{ menu_items
+  dishes ||--o{ modifiers
 }
 
-package "Сервис меню" {
-  entity Меню {
-    * ИдентификаторПродукта : int
+package "Заказы" {
+  entity orders {
+    * id : uuid PK
     --
-    Название : string
-    Описание : string
-    Цена : decimal
-    Наличие : boolean
+    * session_id : uuid
+    customer_id : uuid
+    * restaurant_id : uuid
+    * order_number : text
+    * create_key : uuid
+    * menu_version : text
+    * total_minor : bigint
+    * fulfillment_mode : text
+    * people_count : integer
+    * status : text
+    * created_at : timestamptz
   }
+  entity order_lines {
+    * id : uuid PK
+    --
+    * order_id : uuid FK
+    * dish_id : integer
+    * dish_name : text
+    * quantity : integer
+    * unit_price_minor : bigint
+    * line_total_minor : bigint
+  }
+  entity order_line_modifiers {
+    * order_line_id : uuid PK, FK
+    * modifier_id : integer PK
+    --
+    * modifier_name : text
+    * price_delta_minor : bigint
+  }
+  entity payments {
+    * id : uuid PK
+    --
+    * order_id : uuid FK
+    * request_key : uuid
+    * request_hash : text
+    * method : text
+    * status : text
+    * loyalty_points : integer
+    * amount_due_minor : bigint
+    provider_reference : text
+  }
+  entity payment_events {
+    * channel : text PK
+    * external_event_id : text PK
+    --
+    * payment_id : uuid FK
+    * received_at : timestamptz
+  }
+  entity receipts {
+    * order_id : uuid PK, FK
+    --
+    * status : text
+    receipt_number : text
+    issued_at : timestamptz
+  }
+  orders ||--|{ order_lines
+  order_lines ||--o{ order_line_modifiers
+  orders ||--o{ payments
+  payments ||--o{ payment_events
+  orders ||--o| receipts
 }
 
-package "Сервис склада" {
-  entity Склад {
-    * ИдентификаторПродукта : int
+package "Лояльность" {
+  entity accounts {
+    * customer_id : uuid PK
     --
-    Количество : int
+    * balance_points : integer
   }
-}
-
-package "Сервис отзывов" {
-  entity Отзывы {
-    * ИдентификаторОтзыва : int
+  entity point_holds {
+    * payment_id : uuid PK
     --
-    ИдентификаторПользователя : int
-    ИдентификаторПродукта : int
-    Оценка : int
-    Комментарий : string
-    ДатаОтзыва : datetime
+    * customer_id : uuid FK
+    * points : integer
+    * status : text
   }
+  accounts ||--o{ point_holds
 }
-
-Пользователи ||--o{ Заказы : сделал
-Заказы ||--o{ ПозицииЗаказа : содержит
-ПозицииЗаказа ||--|| Меню : содержит
-Склад ||--|| Меню : управляет запасами
-Отзывы ||--|| Пользователи : оставлен пользователем
-Отзывы ||--|| Меню : о продукте
-
 @enduml
----

@@ -1,54 +1,31 @@
 @startuml
-skinparam participant {
-    BackgroundColor #F8F8F8
-    BorderColor #A9A9A9
-    FontColor black
-}
-skinparam actor {
-    BackgroundColor #4472C4
-    BorderColor #2F5597
-    FontColor black
-}
-skinparam database {
-    BackgroundColor #F8F8F8
-    BorderColor #A9A9A9
-    FontColor black
-}
-skinparam sequence {
-    ArrowColor black
-    LifeLineBorderColor #1168bd
-    LifeLineBackgroundColor #DAE8FC
-    ActorBorderColor #2F5597
-    ActorBackgroundColor #4472C4
-}
-
-actor Пользователь
-participant "Форма входа" as Form
-participant "Система аутентификации" as AuthSystem
-Database "База данных" as DB
-
-activate Пользователь #DAE8FC
-Пользователь -> Form: Нажимает на кнопку «Войти»
-activate Form #DAE8FC
-Form -> Пользователь: Отображает форму для ввода данных, включая поле для ввода номера телефона и кнопку "Войти"
-Пользователь -> Form: Вводит номер телефона
-Пользователь -> Form: Нажимает на кнопку "Войти"
-Form -> DB: Проверяет номер телефона в базе данных
-activate DB #DAE8FC
-alt Номер существует в базе данных
-    DB -> Form: Номер телефона найден
-    deactivate DB #DAE8FC
-    Form -> AuthSystem: Аутентифицирует пользователя
-    activate AuthSystem #DAE8FC
-    AuthSystem -> Form: Аутентификация успешна
-    deactivate AuthSystem #DAE8FC
-    Form -> Пользователь: Предоставляет доступ к профилю пользователя
-else Номер не существует в базе данных
-    DB -> Form: Номер телефона не найден
-    deactivate DB #DAE8FC
-    Form -> Пользователь: Отображает сообщение об ошибке: «Неверный номер телефона. Пожалуйста, проверьте введенные данные и попробуйте снова»
-    deactivate Form #DAE8FC
-    deactivate Пользователь #DAE8FC
+hide footbox
+skinparam defaultFontName Arial
+skinparam maxMessageSize 48
+skinparam sequenceMessageAlign center
+title UC2 · Вход по SMS
+actor "Посетитель" as guest
+participant "Терминал" as terminal
+participant "API Gateway" as gateway
+participant "Сервис пользователей" as users
+participant "SMS-провайдер" as sms
+guest -> terminal : Вводит номер телефона
+terminal -> gateway : POST /users/login
+gateway -> users : Создать проверку для сессии
+users -> sms : Отправить одноразовый код
+users --> terminal : 202 · challengeId
+guest -> terminal : Вводит код из SMS
+terminal -> gateway : POST /users/otp/verify
+gateway -> users : Проверить код
+alt Профиль найден, код верный
+  users -> users : Привязать профиль, заменить токен
+  users --> terminal : 200 · подтверждённая сессия
+  terminal --> guest : Возвращает к меню или корзине
+else Профиля нет, код верный
+  users --> terminal : 409 · ACCOUNT_NOT_FOUND
+  terminal --> guest : Предлагает регистрацию или гостевой заказ
+else Код неверен, просрочен или попытки исчерпаны
+  users --> terminal : 422 или 429
+  terminal --> guest : Показывает доступное действие
 end
-
 @enduml

@@ -1,0 +1,70 @@
+@startuml
+hide footbox
+skinparam defaultFontName Arial
+skinparam maxMessageSize 48
+skinparam sequenceMessageAlign center
+title UC5 · Заказ и оплата через терминал
+actor "Посетитель" as guest
+participant "Терминал" as terminal
+participant "API Gateway" as gateway
+participant "Сервис заказов" as orders
+participant "Меню" as menu
+participant "Лояльность" as loyalty
+participant "Платёжный канал / касса" as payment
+guest -> terminal : Подтверждает состав корзины
+terminal -> gateway : POST /orders с ключом
+gateway -> orders : Создать заказ
+orders -> menu : Проверить версию, цену и доступность
+alt Заказ подтверждён
+  orders -> orders : Сохраняет заказ awaiting_payment
+  orders --> terminal : Номер заказа и сумма
+else Меню изменилось
+  orders --> terminal : 409 · обновить корзину
+  terminal --> guest : Просит проверить и подтвердить изменения
+end
+
+group После создания заказа
+  guest -> terminal : Выбирает способ оплаты и баллы
+  terminal -> gateway : POST /orders/{orderId}/payments с ключом
+  gateway -> orders : Запустить попытку
+  orders -> orders : Фиксирует попытку pending
+  opt Запрошено списание баллов
+    orders -> loyalty : Зарезервировать баллы по paymentId
+    loyalty --> orders : Резерв подтверждён
+  end
+  orders --> terminal : 202 · paymentId
+  opt Есть сумма к оплате
+    orders -> payment : Запустить оплату с идентификатором попытки
+  end
+  loop Пока статус pending
+    terminal -> gateway : GET /orders/{orderId}/payments/{paymentId}
+    gateway -> orders : Запросить сохранённый статус
+    orders --> terminal : pending
+  end
+  alt Оплата подтверждена
+    opt Есть сумма к оплате
+      payment --> orders : Подтверждение или сверенный результат
+    end
+    opt Использованы баллы
+      orders -> loyalty : Списать резерв по paymentId
+    end
+    orders -> orders : Фиксирует оплату и передаёт заказ на кухню
+    orders -> payment : Запрашивает чек
+    terminal -> gateway : GET /orders/{orderId}
+    gateway -> orders : Получить заказ и статус чека
+    orders --> terminal : Номер заказа и чек при готовности
+    terminal --> guest : Показывает результат
+  else Оплата окончательно отклонена
+    payment --> orders : Окончательный отказ
+    opt Использованы баллы
+      orders -> loyalty : Снять резерв
+    end
+    orders --> terminal : failed, заказ ожидает оплаты
+    terminal --> guest : Предлагает новую попытку
+  end
+end
+note over terminal, orders
+  При потере ответа терминал повторяет тот же запрос
+  с тем же ключом и получает прежний paymentId.
+end note
+@enduml

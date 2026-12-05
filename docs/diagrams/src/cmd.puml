@@ -1,84 +1,34 @@
----
 @startuml
 left to right direction
+skinparam defaultFontName Arial
+title Концептуальная модель · MVP
+entity "Ресторан" as Restaurant
+entity "Меню ресторана" as Menu
+entity "Позиция меню" as MenuEntry
+entity "Блюдо" as Dish
+entity "Модификатор" as Modifier
+entity "Терминальная сессия" as Session
+entity "Профиль" as Customer
+entity "Заказ" as Order
+entity "Позиция заказа" as OrderLine
+entity "Выбранный модификатор" as Applied
+entity "Попытка оплаты" as Payment
+entity "Резерв баллов" as Hold
+entity "Чек" as Receipt
 
-entity Меню {
-    + ID: int
-    + Название: string
-    + Описание: string
-}
-
-entity Блюдо {
-    + ID: int
-    + Название: string
-    + Цена: float
-    + Категория: string
-}
-
-entity Рецепт {
-    + ID: int
-    + ID_Блюдо: int
-    + Ингредиенты: string
-    + ТехКарта: string
-}
-
-entity Ингредиент {
-    + ID: int
-    + Название: string
-    + Количество: int
-    + Единица: string
-    + СрокГодности: date
-}
-
-entity Поставка {
-    + ID: int
-    + ID_Ингредиент: int
-    + Количество: int
-    + ДатаПоставки: date
-    + Поставщик: string
-}
-
-entity Пользователь {
-    + ID: int
-    + Имя: string
-    + Телефон: string
-    + Email: string
-    + Пароль: string
-}
-
-entity Заказ {
-    + ID: int
-    + ID_Пользователь: int
-    + Статус: string
-    + Дата: datetime
-    + Сумма: float
-}
-
-entity ДеталиЗаказа {
-    + ID: int
-    + ID_Заказ: int
-    + ID_Блюдо: int
-    + Количество: int
-    + Цена: float
-}
-
-entity Отзыв {
-    + ID: int
-    + ID_Пользователь: int
-    + ID_Блюдо: int
-    + Рейтинг: int
-    + Комментарий: string
-    + Дата: datetime
-}
-
-Меню ||--o{ Блюдо : "включает"
-Блюдо ||--o{ Рецепт : "имеет"
-Рецепт ||--o| Ингредиент : "состоит из"
-Ингредиент ||--o{ Поставка : "поступает от"
-Пользователь ||--o{ Заказ : "делает"
-Заказ ||--o{ ДеталиЗаказа : "содержит"
-ДеталиЗаказа ||--|| Блюдо : "относится к"
-Пользователь ||--o{ Отзыв : "оставляет"
-Отзыв ||--|| Блюдо : "относится к"
+Restaurant ||--o{ Menu : публикует
+Menu ||--o{ MenuEntry : содержит
+Dish ||--o{ MenuEntry : представлен в меню
+Dish ||--o{ Modifier : допускает
+Restaurant ||--o{ Session : обслуживает
+Customer |o--o{ Session : подтверждает
+Session ||--o{ Order : оформляет
+Customer |o--o{ Order : связан с
+Order ||--|{ OrderLine : содержит
+Dish ||--o{ OrderLine : заказано
+OrderLine ||--o{ Applied : учитывает
+Modifier ||--o{ Applied : выбран
+Order ||--o{ Payment : оплачивается
+Payment ||--o| Hold : резервирует
+Order ||--o| Receipt : имеет
 @enduml
----

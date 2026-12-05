@@ -1,2 +1,5 @@
-# System Analyst. Advanced
-This is a project for the course "System Analyst. Advanced." in Otus.
+# Портфолио системного аналитика
+
+Проект «Робот и точка» посвящён проектированию информационной системы для сети роботизированных ресторанов. В документации описаны бизнес-цели, требования, архитектура, API и сценарии использования.
+
+[Документация проекта](https://mariashapoval.github.io/Portfolio/)
